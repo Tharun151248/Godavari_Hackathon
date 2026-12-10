@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Control — Sahaya</title>
+  <link rel="stylesheet" href="style.css?v=12" />
+  <script src="backdrop.js?v=12"></script>
+  <script src="api_bridge.js?v=11"></script>
+</head>
+<body>
+  <div class="gov-ribbon">
+    <div class="gov-ribbon-left">
+      <span>✦ శ్రీ గోదావరి మహా పుష్కరాలు 2027</span>
+      <span>•</span>
+      <span>Rajamahendravaram • Ghats 101 – 625</span>
+    </div>
+    <div class="gov-ribbon-right">
+      <span class="live-seva-dot"></span>
+      <span>24×7 Official Pilgrim Seva Portal</span>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge">స</div>
+      <div class="brand-text">
+        <h1>Sahaya — Admin Control Room</h1>
+        <span class="brand-sub">Godavari Pushkaralu 2027 • Ghat Command &amp; Volunteer Monitoring</span>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="user.html">User</a>
+      <a class="nav-link active" href="admin.html">Admin</a>
+      <a class="nav-link" href="volunteer.html">Volunteer</a>
+      <button type="button" class="btn btn-red btn-sm" id="adminLogoutBtn" style="display:none; margin-left:6px;" onclick="logoutAdmin()">Logout</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- ADMIN LOGIN GATE (Required Every Time /admin Is Opened) -->
+    <div class="card" id="adminLoginCard" style="max-width:420px; margin:36px auto;">
+      <div class="auth-seal">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l8 4v6c0 5-3.4 9.3-8 10-4.6-.7-8-5-8-10V6l8-4z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <h2 style="justify-content:center; font-size:1.18rem; border-bottom:none; padding-bottom:0;">Admin Access Login</h2>
+      <div class="muted" style="text-align:center; margin:-6px 0 14px;">Authorized Ghat Administrators Only</div>
+      <form onsubmit="loginAdmin(event)" autocomplete="off">
+        <label class="field-label">Admin ID</label>
+        <input type="text" id="adminLoginId" required placeholder="Enter Admin ID" autocomplete="off" />
+
+        <label class="field-label">Password</label>
+        <input type="password" id="adminLoginPwd" required placeholder="Enter Password" autocomplete="new-password" />
+
+        <div class="err-text" id="adminLoginErr"></div>
+
+        <button type="submit" class="btn btn-block" style="margin-top:14px; padding:11px;">
+          Login to Control Room
+        </button>
+      </form>
+    </div>
+
+    <div id="adminDashboard" style="display:none;">
+    <div id="overdueAlertZone"></div>
+
+    <div class="grid-4" style="margin-bottom:16px;">
+      <div class="kpi success"><div class="label">Available</div><div class="value" id="kpiAvail">0</div></div>
+      <div class="kpi amber"><div class="label">Active</div><div class="value" id="kpiActive">0</div></div>
+      <div class="kpi" id="kpiOverdueBox"><div class="label">Time Exceeded</div><div class="value" id="kpiOverdue">0</div></div>
+      <div class="kpi"><div class="label">Completed</div><div class="value" id="kpiDone">0</div></div>
+    </div>
+
+    <div class="grid-sidebar">
+      <!-- SIDEBAR -->
+      <div>
+        <div class="card">
+          <h2>Ghat Number (101 – 625)</h2>
+          <div style="display:flex; gap:8px;">
+            <input type="number" id="adminGhatInput" min="101" max="625" value="101" />
+            <button class="btn btn-sm" onclick="switchAdminGhat()">View</button>
+          </div>
+          <div class="err-text" id="adminGhatErr"></div>
+          <div class="chip-row" id="ghatChips"></div>
+
+          <form onsubmit="addVolunteer(event)" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+            <h3>Add Volunteer</h3>
+            <div class="grid-2" style="gap:8px;">
+              <div>
+                <label class="field-label">Volunteer ID</label>
+                <input type="text" id="vId" placeholder="Auto (VOL-105)" />
+              </div>
+              <div>
+                <label class="field-label">Ghat No (101–625)</label>
+                <input type="number" id="vGhat" min="101" max="625" value="101" oninput="updatePwdPreview()" />
+              </div>
+            </div>
+            <div class="muted" id="pwdPreview" style="font-size:0.76rem; margin-top:3px;">Login Password: <b>PG101</b></div>
+
+            <label class="field-label">Name *</label>
+            <input type="text" id="vName" required placeholder="Volunteer name" />
+            <label class="field-label">Phone *</label>
+            <input type="tel" id="vPhone" required placeholder="+91 98480 00000" />
+            <label class="field-label">Volunteer Email (for IVR &amp; Alerts) *</label>
+            <input type="email" id="vEmail" required placeholder="volunteer@gmail.com" />
+
+            <div class="err-text" id="addVolErr"></div>
+            <button type="submit" class="btn btn-green btn-block" style="margin-top:10px;">+ Add Volunteer</button>
+          </form>
+
+          <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+            <h3>Upload Excel List (.xlsx / .csv)</h3>
+            <div class="muted" style="font-size:0.75rem; margin-bottom:8px;">
+              Columns: <b>Volunteer ID, Name, Phone, Email, Ghat Number</b>
+            </div>
+            <input type="file" id="excelFileInput" accept=".xlsx,.csv" style="width:100%; font-size:0.82rem; padding:6px; border:1.5px dashed var(--border); border-radius:8px; background:#f8fafc;" />
+            <button type="button" class="btn btn-saffron btn-block" id="btnUploadExcel" style="margin-top:8px;" onclick="uploadVolunteerExcel()">
+              📤 Upload &amp; Assign Volunteers
+            </button>
+            <div id="excelUploadStatus" style="margin-top:8px; font-size:0.8rem; font-weight:700;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Timer &amp; Email (Gmail SMTP)</h2>
+          <div style="display:flex; gap:6px; margin-bottom:8px;">
+            <button class="btn btn-saffron btn-sm" onclick="quickSetTimer(20, 60)">20s Work</button>
+            <button class="btn btn-outline btn-sm" onclick="quickSetTimer(60, 60)">1 Min</button>
+            <button class="btn btn-outline btn-sm" onclick="quickSetTimer(1800, 60)">30 Min</button>
+          </div>
+
+          <div class="grid-2" style="gap:8px;">
+            <div>
+              <label class="field-label">Work Limit (sec)</label>
+              <input type="number" id="cfgExpectedSec" min="10" value="1800" />
+            </div>
+            <div>
+              <label class="field-label">Accept Alert (sec)</label>
+              <input type="number" id="cfgAcceptSec" min="10" value="60" />
+            </div>
+          </div>
+
+          <label class="field-label">Admin Alert Email</label>
+          <input type="email" id="cfgAdminEmail" placeholder="admin@gmail.com" />
+
+          <div id="smtpPanelBox" style="margin-top:10px; border:1px solid var(--border); border-radius:8px; padding:10px; background:#f8fafc;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="cfgSmtpEnabled" /> Live Gmail Sending
+              </label>
+              <span class="pill pill-gray" id="smtpLockBadge">Not Fixed</span>
+            </div>
+
+            <div id="smtpInputsArea">
+              <label class="field-label">Sender Gmail</label>
+              <input type="email" id="cfgSmtpUser" placeholder="yourgmail@gmail.com" />
+              <label class="field-label">16-Char Gmail App Password</label>
+              <input type="password" id="cfgSmtpPass" placeholder="xxxx xxxx xxxx xxxx" />
+              <button type="button" class="btn btn-green btn-sm btn-block" style="margin-top:8px;" onclick="fixSmtpForSession()">
+                🔒 Fix Email &amp; Password (Active Until Page Closes)
+              </button>
+            </div>
+
+            <div id="smtpLockedView" style="display:none; margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--green-bg); color:var(--green); font-size:0.8rem;">
+              <div style="font-weight:800;">✓ Email Fixed for This Page Session</div>
+              <div id="smtpLockedEmail" style="margin-top:2px; word-break:break-all;"></div>
+              <div style="font-size:0.74rem; opacity:0.9;">Password: •••••••••••••••• (Active until you close this page)</div>
+              <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="unlockSmtpToEdit()">Change Email</button>
+            </div>
+
+            <div class="muted" id="smtpSavedStatus" style="font-size:0.74rem; margin-top:6px;"></div>
+            <button type="button" class="btn btn-outline btn-sm btn-block" style="margin-top:8px;" id="btnTestEmail" onclick="sendTestEmail()">Send Test Email Now</button>
+            <div id="smtpTestResult" style="font-size:0.78rem; font-weight:700; margin-top:6px;"></div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="btn btn-block" onclick="saveSettings()">Save</button>
+            <button class="btn btn-outline btn-sm" onclick="resetDemo()">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN PANEL -->
+      <div>
+        <div class="card">
+          <h2>Live Queue — Ghat <span id="queueGhatLabel">101</span></h2>
+          <div id="volunteerQueueList"></div>
+        </div>
+
+        <div class="card">
+          <div class="tabs">
+            <button class="tab-btn active" id="tabReqsBtn" onclick="switchBottomTab('reqs')">Requests</button>
+            <button class="tab-btn" id="tabEmailsBtn" onclick="switchBottomTab('emails')">Email Outbox</button>
+            <button class="tab-btn" id="tabAlertsBtn" onclick="switchBottomTab('alerts')">Alerts</button>
+          </div>
+          <div id="tabReqs" class="table-wrap"></div>
+          <div id="tabEmails" style="display:none;"></div>
+          <div id="tabAlerts" style="display:none;"></div>
+        </div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- VOLUNTEER BLOCK MODAL -->
+  <div class="modal-backdrop" id="volModal" onclick="if(event.target===this) closeVolunteerBlock()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <div>
+          <h2 style="margin:0;" id="modalVolTitle">Volunteer</h2>
+          <div class="muted" id="modalVolSub"></div>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="closeVolunteerBlock()">✕</button>
+      </div>
+      <div id="modalBody" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <script>
+    let appState = null, selectedGhat = 101, openVolId = null, settingsLoadedOnce = false;
+    let adminToken = "";
+    let adminPollTimer = null;
+
+    async function adminFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (adminToken) headers["X-Admin-Token"] = adminToken;
+      const res = await fetch(url, Object.assign({}, options, { headers }));
+      if (res.status === 401 && adminToken) {
+        forceAdminLock();
+      }
+      return res;
+    }
+
+    async function loginAdmin(ev) {
+      ev.preventDefault();
+      const errEl = document.getElementById("adminLoginErr");
+      errEl.classList.remove("show");
+      const aid = document.getElementById("adminLoginId").value.trim();
+      const pwd = document.getElementById("adminLoginPwd").value.trim();
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ admin_id: aid, password: pwd }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || "Invalid Admin ID or Password.";
+          errEl.classList.add("show");
+          return;
+        }
+        adminToken = data.token;
+        settingsLoadedOnce = false;
+        document.getElementById("adminLoginId").value = "";
+        document.getElementById("adminLoginPwd").value = "";
+        document.getElementById("adminLoginCard").style.display = "none";
+        document.getElementById("adminDashboard").style.display = "block";
+        document.getElementById("adminLogoutBtn").style.display = "inline-flex";
+        applySmtpLockUI();
+        await syncSessionSmtpToServer();
+        await refreshState();
+        if (adminPollTimer) clearInterval(adminPollTimer);
+        adminPollTimer = setInterval(refreshState, 2000);
+      } catch (e) {
+        errEl.textContent = "Server connection error.";
+        errEl.classList.add("show");
+      }
+    }
+
+    function forceAdminLock() {
+      adminToken = "";
+      settingsLoadedOnce = false;
+      closeVolunteerBlock();
+      if (adminPollTimer) { clearInterval(adminPollTimer); adminPollTimer = null; }
+      document.getElementById("adminDashboard").style.display = "none";
+      document.getElementById("adminLogoutBtn").style.display = "none";
+      document.getElementById("adminLoginCard").style.display = "block";
+      document.getElementById("adminLoginId").value = "";
+      document.getElementById("adminLoginPwd").value = "";
+      document.getElementById("adminLoginErr").classList.remove("show");
+      document.getElementById("adminLoginId").focus();
+    }
+
+    async function logoutAdmin() {
+      try {
+        await adminFetch("/api/admin/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      } catch (e) {}
+      forceAdminLock();
+    }
+
+    function fmtDur(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+    }
+
+    function updatePwdPreview() {
+      const n = parseInt(document.getElementById("vGhat").value, 10);
+      document.getElementById("pwdPreview").innerHTML = (n >= 101 && n <= 625)
+        ? `Login Password: <b>PG${n}</b>`
+        : `<span style="color:var(--red);">Ghat must be 101 – 625</span>`;
+    }
+
+    function switchBottomTab(tab) {
+      ["reqs","emails","alerts"].forEach(t => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById("tab" + cap).style.display = t === tab ? "block" : "none";
+        document.getElementById("tab" + cap + "Btn").classList.toggle("active", t === tab);
+      });
+    }
+
+    async function selectGhatNum(num) {
+      const errEl = document.getElementById("adminGhatErr");
+      if (isNaN(num) || num < 101 || num > 625) {
+        errEl.textContent = "Enter a valid Ghat number (101 – 625).";
+        errEl.classList.add("show");
+        return;
+      }
+      errEl.classList.remove("show");
+      selectedGhat = num;
+      document.getElementById("adminGhatInput").value = num;
+      document.getElementById("vGhat").value = num;
+      updatePwdPreview();
+      await adminFetch("/api/settings", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({active_ghat:num}) });
+      refreshState();
+    }
+
+    function switchAdminGhat() {
+      selectGhatNum(parseInt(document.getElementById("adminGhatInput").value, 10));
+    }
+
+    async function addVolunteer(ev) {
+      ev.preventDefault();
+      const errEl = document.getElementById("addVolErr");
+      errEl.classList.remove("show");
+      const gnum = parseInt(document.getElementById("vGhat").value, 10);
+      if (isNaN(gnum) || gnum < 101 || gnum > 625) {
+        errEl.textContent = "Ghat number must be between 101 and 625.";
+        errEl.classList.add("show");
+        return;
+      }
+      const res = await adminFetch("/api/volunteers", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          id: document.getElementById("vId").value.trim(),
+          name: document.getElementById("vName").value.trim(),
+          phone: document.getElementById("vPhone").value.trim(),
+          email: document.getElementById("vEmail").value.trim(),
+          ghat_number: gnum,
+        }),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        errEl.textContent = d.error || "Failed to add volunteer";
+        errEl.classList.add("show");
+        return;
+      }
+      document.getElementById("vId").value = "";
+      document.getElementById("vName").value = "";
+      document.getElementById("vPhone").value = "";
+      document.getElementById("vEmail").value = "";
+      selectedGhat = gnum;
+      document.getElementById("adminGhatInput").value = gnum;
+      refreshState();
+    }
+
+    async function removeVolunteer(vid) {
+      if (!confirm("Remove volunteer?")) return;
+      await adminFetch(`/api/volunteers/${vid}`, { method:"DELETE" });
+      refreshState();
+    }
+
+    async function quickSetTimer(exp, acc) {
+      document.getElementById("cfgExpectedSec").value = exp;
+      document.getElementById("cfgAcceptSec").value = acc;
+      await saveSettings();
+    }
+
+    function getSessionSmtp() {
+      try {
+        return JSON.parse(sessionStorage.getItem("sahaya_smtp_fixed") || "null");
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function applySmtpLockUI() {
+      const saved = getSessionSmtp();
+      const badge = document.getElementById("smtpLockBadge");
+      const inputsArea = document.getElementById("smtpInputsArea");
+      const lockedView = document.getElementById("smtpLockedView");
+      const lockedEmail = document.getElementById("smtpLockedEmail");
+      const chk = document.getElementById("cfgSmtpEnabled");
+
+      if (saved && saved.user && saved.pass) {
+        if (chk) chk.checked = true;
+        if (badge) { badge.className = "pill pill-green"; badge.textContent = "Fixed Active"; }
+        if (inputsArea) inputsArea.style.display = "none";
+        if (lockedView) lockedView.style.display = "block";
+        if (lockedEmail) lockedEmail.textContent = saved.user;
+      } else {
+        if (badge) { badge.className = "pill pill-gray"; badge.textContent = "Not Fixed"; }
+        if (inputsArea) inputsArea.style.display = "block";
+        if (lockedView) lockedView.style.display = "none";
+      }
+    }
+
+    async function syncSessionSmtpToServer() {
+      const saved = getSessionSmtp();
+      if (!saved || !saved.user || !saved.pass) return;
+      await adminFetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          smtp_enabled: true,
+          smtp_user: saved.user,
+          smtp_password: saved.pass,
+        }),
+      });
+    }
+
+    async function fixSmtpForSession() {
+      const user = document.getElementById("cfgSmtpUser").value.trim();
+      const pass = document.getElementById("cfgSmtpPass").value.replace(/\s+/g, "");
+      const out = document.getElementById("smtpTestResult");
+      if (!user || !pass) {
+        out.style.color = "var(--red)";
+        out.textContent = "✕ Enter both Sender Gmail and 16-char App Password to fix email sending.";
+        return;
+      }
+      sessionStorage.setItem("sahaya_smtp_fixed", JSON.stringify({ user, pass }));
+      document.getElementById("cfgSmtpEnabled").checked = true;
+      applySmtpLockUI();
+      await saveSettings();
+      out.style.color = "var(--green)";
+      out.textContent = "✓ Gmail & App Password fixed for this page session!";
+    }
+
+    function unlockSmtpToEdit() {
+      const saved = getSessionSmtp();
+      sessionStorage.removeItem("sahaya_smtp_fixed");
+      if (saved && saved.user) document.getElementById("cfgSmtpUser").value = saved.user;
+      document.getElementById("cfgSmtpPass").value = "";
+      applySmtpLockUI();
+      document.getElementById("cfgSmtpPass").focus();
+    }
+
+    async function uploadVolunteerExcel() {
+      const fileInput = document.getElementById("excelFileInput");
+      const statusEl = document.getElementById("excelUploadStatus");
+      const btn = document.getElementById("btnUploadExcel");
+
+      statusEl.textContent = "";
+      const file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) {
+        statusEl.style.color = "var(--red)";
+        statusEl.textContent = "Error in Excel file: Please select an .xlsx or .csv file first.";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Extracting Volunteers…";
+
+      try {
+        const b64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const resStr = String(reader.result || "");
+            const commaIdx = resStr.indexOf(",");
+            resolve(commaIdx >= 0 ? resStr.slice(commaIdx + 1) : resStr);
+          };
+          reader.onerror = () => reject(new Error("Could not read file."));
+          reader.readAsDataURL(file);
+        });
+
+        const res = await adminFetch("/api/volunteers/upload-excel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: file.name,
+            file_base64: b64,
+            default_ghat: selectedGhat,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.style.color = "var(--red)";
+          statusEl.textContent = data.error || "Error in Excel file: Unable to extract volunteers.";
+        } else {
+          statusEl.style.color = "var(--green)";
+          const extra = data.skipped_duplicates ? ` (${data.skipped_duplicates} duplicate IDs skipped)` : "";
+          const ghatsLabel = (data.ghats || []).map(g => "Ghat " + g).join(", ");
+          statusEl.textContent = `✓ Extracted & assigned ${data.added_count} volunteers to ${ghatsLabel}${extra}!`;
+          fileInput.value = "";
+          if (data.ghats && data.ghats.length) {
+            selectedGhat = data.ghats[0];
+            document.getElementById("adminGhatInput").value = selectedGhat;
+            document.getElementById("vGhat").value = selectedGhat;
+            updatePwdPreview();
+          }
+          refreshState();
+        }
+      } catch (e) {
+        statusEl.style.color = "var(--red)";
+        statusEl.textContent = "Error in Excel file: Could not process uploaded file.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "📤 Upload & Assign Volunteers";
+      }
+    }
+
+    async function saveSettings() {
+      const saved = getSessionSmtp();
+      const inputUser = document.getElementById("cfgSmtpUser").value.trim();
+      const inputPass = document.getElementById("cfgSmtpPass").value.replace(/\s+/g, "");
+
+      let smtpUser = saved ? saved.user : inputUser;
+      let smtpPass = saved ? saved.pass : inputPass;
+      let smtpEnabled = document.getElementById("cfgSmtpEnabled").checked;
+
+      // If admin typed Gmail + App Password and clicked Save or Test directly, fix it automatically for this page session
+      if (!saved && inputUser && inputPass) {
+        sessionStorage.setItem("sahaya_smtp_fixed", JSON.stringify({ user: inputUser, pass: inputPass }));
+        smtpUser = inputUser;
+        smtpPass = inputPass;
+        smtpEnabled = true;
+        document.getElementById("cfgSmtpEnabled").checked = true;
+        applySmtpLockUI();
+      } else if (saved) {
+        smtpEnabled = document.getElementById("cfgSmtpEnabled").checked;
+      }
+
+      await adminFetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          active_ghat: selectedGhat,
+          expected_time_sec: parseInt(document.getElementById("cfgExpectedSec").value, 10) || 1800,
+          accept_timeout_sec: parseInt(document.getElementById("cfgAcceptSec").value, 10) || 60,
+          admin_email: document.getElementById("cfgAdminEmail").value.trim(),
+          smtp_enabled: smtpEnabled,
+          smtp_user: smtpUser,
+          smtp_password: smtpPass,
+        }),
+      });
+      refreshState();
+    }
+
+    async function sendTestEmail() {
+      const btn = document.getElementById("btnTestEmail");
+      const out = document.getElementById("smtpTestResult");
+      btn.disabled = true; btn.textContent = "Sending...";
+      out.textContent = "";
+      await saveSettings();
+      try {
+        const res = await adminFetch("/api/test-email", { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" });
+        const d = await res.json();
+        out.style.color = res.ok ? "var(--green)" : "var(--red)";
+        out.textContent = (res.ok ? "✓ " : "✕ ") + (d.message || "Done");
+      } catch (e) {
+        out.style.color = "var(--red)";
+        out.textContent = "✕ Network error testing SMTP.";
+      }
+      btn.disabled = false; btn.textContent = "Send Test Email Now";
+      refreshState();
+    }
+
+    async function resetDemo() {
+      if (!confirm("Reset demo data?")) return;
+      await adminFetch("/api/reset-demo", { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" });
+      closeVolunteerBlock();
+      selectedGhat = 101;
+      document.getElementById("adminGhatInput").value = 101;
+      refreshState();
+    }
+
+    async function alertVolunteerManual(vid) {
+      const note = prompt("Alert message:", "Please report your status immediately.");
+      if (!note) return;
+      await adminFetch("/api/admin/alert-volunteer", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({volunteer_id:vid, note}) });
+      refreshState();
+    }
+
+    async function forceReassign(vid) {
+      if (!confirm("Reassign pilgrim to next free volunteer?")) return;
+      const res = await adminFetch("/api/admin/force-reassign", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({volunteer_id:vid}) });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || "No other free volunteer available.");
+      }
+      refreshState();
+    }
+
+    async function clearUnacceptedAlert(vid) {
+      await adminFetch("/api/admin/clear-unaccepted-alert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ volunteer_id: vid }),
+      });
+      refreshState();
+    }
+
+    function openVolunteerBlock(vid) {
+      openVolId = vid;
+      document.getElementById("volModal").classList.add("open");
+      renderModal();
+    }
+    function closeVolunteerBlock() {
+      openVolId = null;
+      document.getElementById("volModal").classList.remove("open");
+    }
+
+    function ghatMapSvg(vol) {
+      const offset = (vol.ghat_number - 101) * 0.00012;
+      const baseLat = 16.9950 + offset, baseLng = 81.7720 - (offset * 0.15);
+      const loc = vol.location || {};
+      const lat = loc.lat != null ? Number(loc.lat) : baseLat;
+      const lng = loc.lng != null ? Number(loc.lng) : baseLng;
+      const dx = (lng - baseLng) * 111000;
+      const dy = (baseLat - lat) * 111000;
+      const cx = Math.max(24, Math.min(436, 230 + dx * 0.45));
+      const cy = Math.max(24, Math.min(176, 100 + dy * 0.45));
+      const off = loc.distance_m != null && loc.distance_m > 450;
+      const color = (vol.status === "overdue" || off) ? "#dc2626" : (vol.status === "working" ? "#2563eb" : "#16a34a");
+
+      return `
+        <svg viewBox="0 0 460 200" style="width:100%; border-radius:10px; border:1px solid var(--border); background:#eef6fc; display:block;">
+          <rect x="0" y="0" width="460" height="52" fill="#bae6fd"/>
+          <text x="14" y="30" font-size="11" font-weight="800" fill="#0369a1">GODAVARI RIVER — GHAT ${vol.ghat_number}</text>
+          <rect x="18" y="64" width="424" height="120" rx="8" fill="#fff" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <line x1="120" y1="66" x2="120" y2="180" stroke="#0e7c7b" stroke-width="3" stroke-dasharray="5 4"/>
+          <text x="128" y="128" font-size="10" font-weight="700" fill="#0e7c7b">RAMP</text>
+          <circle cx="230" cy="100" r="4" fill="#0f2d4a"/><text x="238" y="104" font-size="10" font-weight="700" fill="#0f2d4a">Entry</text>
+          <circle cx="345" cy="154" r="4" fill="#e67e22"/><text x="305" y="172" font-size="10" font-weight="700" fill="#b45309">Exit</text>
+          <circle cx="${cx}" cy="${cy}" r="16" fill="${color}" opacity="0.22">
+            <animate attributeName="r" values="8;20;8" dur="1.7s" repeatCount="indefinite"/>
+          </circle>
+          <circle cx="${cx}" cy="${cy}" r="6.5" fill="${color}" stroke="#fff" stroke-width="2"/>
+          <text x="${cx > 315 ? cx - 110 : cx + 11}" y="${cy + 4}" font-size="11" font-weight="800" fill="${color}">${vol.name}</text>
+        </svg>`;
+    }
+
+    function renderModal() {
+      if (!openVolId || !appState) return;
+      const vol = appState.volunteers.find(v => v.id === openVolId);
+      if (!vol) { closeVolunteerBlock(); return; }
+      const req = vol.current_request_id ? appState.requests.find(r => r.id === vol.current_request_id) : null;
+      const loc = vol.location || {};
+      const exp = appState.settings.expected_time_sec;
+      const age = loc.updated_at ? Math.max(0, Math.floor(appState.server_ts - loc.updated_at)) : null;
+
+      document.getElementById("modalVolTitle").textContent = `${vol.name} (${vol.id})`;
+      document.getElementById("modalVolSub").textContent = `Ghat ${vol.ghat_number} • Password: PG${vol.ghat_number} • ${vol.phone} • ${vol.email} • Missed Accepts: ${vol.unaccepted_count || 0}`;
+
+      let workHtml = `<div class="banner banner-success" style="margin:0;">Available in Ghat ${vol.ghat_number} Queue</div>`;
+      if (req) {
+        let timerHtml = "";
+        if (req.pickup_verified_at) {
+          const el = Math.max(0, appState.server_ts - req.pickup_verified_at);
+          const pct = Math.min(100, Math.round((el / exp) * 100));
+          const over = el >= exp;
+          timerHtml = `
+            <div style="margin-top:8px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:700;">
+                <span>Timer (after PIN): ${fmtDur(el)}</span>
+                <span style="color:${over?'var(--red)':'var(--muted)'}">Limit: ${fmtDur(exp)}</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill ${over?'over':(pct>75?'warn':'')}" style="width:${pct}%"></div></div>
+            </div>`;
+        } else if (req.status === "awaiting_pickup") {
+          timerHtml = `<div class="banner banner-info" style="margin:8px 0 0; padding:7px 10px; font-size:0.8rem;">Awaiting 4-Digit Pickup PIN verification (Timer starts once verified)</div>`;
+        }
+        workHtml = `
+          <div style="border:1.5px solid ${vol.status==='overdue'?'var(--red)':'var(--border)'}; border-radius:10px; padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>${req.id} • ${req.service_type}</strong>
+              <span class="pill ${vol.status==='overdue'?'pill-red':'pill-blue'}">${req.status.replace('_',' ')}</span>
+            </div>
+            <div class="muted" style="margin-top:6px;">
+              Pilgrim: <b>${req.pilgrim_name}</b> (<a href="tel:${req.pilgrim_phone}">${req.pilgrim_phone}</a>) • Ghat ${req.ghat_number}
+            </div>
+            ${timerHtml}
+          </div>`;
+      }
+
+      const far = loc.distance_m != null && loc.distance_m > 450;
+      document.getElementById("modalBody").innerHTML = `
+        ${workHtml}
+        <div style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0;">Live Location</h3>
+            <span class="pill ${far?'pill-red':'pill-green'}">${far ? `Off-Ghat (${loc.distance_m}m)` : `Ghat ${vol.ghat_number} (${loc.distance_m != null ? loc.distance_m+'m' : 'OK'})`}</span>
+          </div>
+          ${ghatMapSvg(vol)}
+          <div class="muted" style="margin-top:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <span><b>${loc.landmark || "Unknown"}</b> (${loc.lat}, ${loc.lng})</span>
+            <span>Updated ${age != null ? age + "s ago" : "-"} • <a target="_blank" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}">Google Maps ↗</a></span>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:10px; border-top:1px solid var(--border);">
+          <a class="btn btn-green btn-sm" href="tel:${vol.phone}">📞 Call</a>
+          <button class="btn btn-saffron btn-sm" onclick="alertVolunteerManual('${vol.id}')">✉ Alert Email</button>
+          ${vol.unaccepted_alert_active ? `<button class="btn btn-outline btn-sm" onclick="clearUnacceptedAlert('${vol.id}')">✓ Clear Alert</button>` : ""}
+          ${req ? `<button class="btn btn-red btn-sm" onclick="forceReassign('${vol.id}')">↻ Reassign</button>` : ""}
+        </div>`;
+    }
+
+    async function refreshState() {
+      if (!adminToken) return;
+      try {
+        const res = await adminFetch("/api/state?role=admin");
+        if (!res.ok) return;
+        appState = await res.json();
+        if (!settingsLoadedOnce) {
+          selectedGhat = appState.settings.active_ghat || 101;
+          document.getElementById("adminGhatInput").value = selectedGhat;
+          document.getElementById("vGhat").value = selectedGhat;
+          updatePwdPreview();
+          document.getElementById("cfgExpectedSec").value = appState.settings.expected_time_sec;
+          document.getElementById("cfgAcceptSec").value = appState.settings.accept_timeout_sec;
+          document.getElementById("cfgAdminEmail").value = appState.settings.admin_email;
+          document.getElementById("cfgSmtpEnabled").checked = appState.settings.smtp_enabled;
+          document.getElementById("cfgSmtpUser").value = appState.settings.smtp_user || "";
+          settingsLoadedOnce = true;
+        }
+        applySmtpLockUI();
+        document.getElementById("smtpSavedStatus").textContent = appState.settings.has_smtp_password
+          ? (appState.settings.smtp_enabled ? "✓ Live Gmail SMTP active on server" : "SMTP credentials saved (checkbox unchecked)")
+          : "Enter Sender Gmail + 16-char App Password once to fix for this session";
+        document.getElementById("queueGhatLabel").textContent = selectedGhat;
+
+        // Render quick Ghat chips
+        document.getElementById("ghatChips").innerHTML = (appState.ghat_numbers || [101]).map(g =>
+          `<button class="chip ${g === selectedGhat ? 'active' : ''}" onclick="selectGhatNum(${g})">Ghat ${g}</button>`
+        ).join("");
+
+        const gVols = appState.volunteers.filter(v => v.ghat_number === selectedGhat);
+        const gReqs = appState.requests.filter(r => r.ghat_number === selectedGhat);
+        const avail = gVols.filter(v => v.status === "available").sort((a,b) => a.queue_order - b.queue_order);
+        const busy = gVols.filter(v => v.status !== "available");
+        const overdue = gReqs.filter(r => r.status === "overdue");
+        const active = gReqs.filter(r => ["pending_accept","awaiting_pickup","in_progress","overdue"].includes(r.status));
+        const done = gReqs.filter(r => r.status === "completed");
+
+        document.getElementById("kpiAvail").textContent = `${avail.length}/${gVols.length}`;
+        document.getElementById("kpiActive").textContent = active.length;
+        document.getElementById("kpiOverdue").textContent = overdue.length;
+        document.getElementById("kpiDone").textContent = done.length;
+        document.getElementById("kpiOverdueBox").classList.toggle("danger", overdue.length > 0);
+
+        const unaccAlerts = gVols.filter(v => v.unaccepted_alert_active);
+        const overdueHtml = overdue.map(r => `
+          <div class="banner banner-danger">
+            <span>🚨 <strong>TIME EXCEEDED:</strong> ${r.assigned_volunteer_name} (${r.assigned_volunteer_phone}) • ${r.id} (Ghat ${r.ghat_number})</span>
+            <button class="btn btn-red btn-sm" onclick="openVolunteerBlock('${r.assigned_volunteer_id}')">Open Block →</button>
+          </div>`).join("");
+        const unaccHtml = unaccAlerts.map(v => `
+          <div class="banner banner-danger">
+            <span>🚨 <strong>NOT ACCEPTING REQUEST:</strong> ${v.name} (${v.id}, ${v.phone}) — ${v.unaccepted_alert_msg || "Did not accept incoming request within 1 min!"}</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-red btn-sm" onclick="openVolunteerBlock('${v.id}')">Open Block →</button>
+              <button class="btn btn-outline btn-sm" onclick="clearUnacceptedAlert('${v.id}')">Dismiss</button>
+            </div>
+          </div>`).join("");
+        document.getElementById("overdueAlertZone").innerHTML = overdueHtml + unaccHtml;
+
+        let qHtml = "";
+        if (busy.length) {
+          qHtml += busy.map(v => {
+            const req = appState.requests.find(r => r.id === v.current_request_id);
+            const cls = v.status === "overdue" ? "overdue" : (v.status === "pending_accept" ? "pending" : (v.status === "awaiting_pickup" ? "awaiting" : "working"));
+            const pillMap = {
+              overdue: '<span class="pill pill-red">Overdue</span>',
+              pending_accept: '<span class="pill pill-amber">Pending</span>',
+              awaiting_pickup: '<span class="pill pill-blue">Awaiting PIN</span>',
+              working: '<span class="pill pill-green">Working</span>',
+            };
+            const t = req && req.pickup_verified_at ? ` • ${fmtDur(appState.server_ts - req.pickup_verified_at)}` : "";
+            return `
+              <div class="vol-card ${cls}">
+                <div>
+                  <strong>${v.name}</strong> <span class="muted">${v.id} / PG${v.ghat_number}</span> ${pillMap[v.status] || ""} ${v.unaccepted_alert_active ? '<span class="pill pill-red">Not Responding</span>' : ''}
+                  <div class="muted">${req ? req.id + " • " + req.pilgrim_name + " (" + req.service_type + ")" : ""}${t}</div>
+                </div>
+                <button class="btn btn-sm" onclick="openVolunteerBlock('${v.id}')">Open Block</button>
+              </div>`;
+          }).join("");
+        }
+
+        qHtml += avail.map((v, i) => `
+          <div class="vol-card available">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="vol-rank">#${i+1}</div>
+              <div>
+                <strong>${v.name}</strong> <span class="muted">ID: <b>${v.id}</b> • Pwd: <b>PG${v.ghat_number}</b></span>
+                ${i === 0 ? '<span class="pill pill-green">Next Up</span>' : ''}
+                ${v.requeued_at_bottom ? '<span class="pill pill-blue">Bottom</span>' : ''}
+                ${v.unaccepted_alert_active ? '<span class="pill pill-red">Not Responding</span>' : ''}
+                <div class="muted">${v.phone} • ${v.email} • Done: ${v.completed_count}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-outline btn-sm" onclick="openVolunteerBlock('${v.id}')">Open Block</button>
+              <button class="btn btn-outline btn-sm" style="color:var(--red);" onclick="removeVolunteer('${v.id}')">✕</button>
+            </div>
+          </div>`).join("");
+
+        document.getElementById("volunteerQueueList").innerHTML = qHtml || `<span class="muted">No volunteers registered for Ghat ${selectedGhat}. Add one on the left.</span>`;
+
+        document.getElementById("tabReqs").innerHTML = !gReqs.length
+          ? `<span class="muted">No requests for Ghat ${selectedGhat} yet.</span>`
+          : `<table><thead><tr><th>ID</th><th>Pilgrim</th><th>Service</th><th>Volunteer</th><th>Pickup PIN</th><th>Status</th></tr></thead><tbody>
+              ${gReqs.map(r => `<tr>
+                <td><b>${r.id}</b><br/><span class="muted">${r.channel}</span></td>
+                <td>${r.pilgrim_name}<br/><span class="muted">${r.pilgrim_phone}</span></td>
+                <td>${r.service_type}<br/><span class="muted">Ghat ${r.ghat_number}</span></td>
+                <td>${r.assigned_volunteer_name || "-"}</td>
+                <td>${r.pickup_verified ? '<span class="pill pill-green">Verified</span>' : '<span class="pill pill-amber">Pending</span>'}</td>
+                <td><span class="pill ${r.status==='completed'?'pill-green':((r.status==='overdue'||r.status==='cancelled')?'pill-red':(r.status==='in_progress'?'pill-blue':'pill-amber'))}">${r.status.replace('_',' ')}</span></td>
+              </tr>`).join("")}</tbody></table>`;
+
+        document.getElementById("tabEmails").innerHTML = !appState.emails.length
+          ? `<span class="muted">No emails sent yet.</span>`
+          : appState.emails.slice(0, 15).map(e => `
+              <div style="border:1px solid var(--border); border-radius:8px; padding:9px; margin-bottom:7px;">
+                <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                  <span><span class="pill ${e.role==='Admin'?'pill-red':(e.role==='Volunteer'?'pill-amber':'pill-blue')}">${e.role}</span> <b>${e.subject}</b></span>
+                  <span class="pill ${e.delivery_status.startsWith('Sent')?'pill-green':'pill-gray'}">${e.delivery_status}</span>
+                </div>
+                <div class="muted" style="font-size:0.76rem; margin-top:2px;">To: ${e.to} • ${e.time_str}</div>
+                <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.78rem; margin:5px 0 0; background:#f8fafc; padding:7px; border-radius:6px;">${e.body}</pre>
+              </div>`).join("");
+
+        document.getElementById("tabAlerts").innerHTML = appState.alerts.slice(0, 15).map(a => `
+          <div style="padding:7px 10px; border-left:3px solid ${a.level==='danger'?'var(--red)':(a.level==='warning'?'var(--saffron)':'var(--green)')}; background:#f8fafc; border-radius:6px; margin-bottom:6px; font-size:0.82rem;">
+            ${a.message} <span class="muted">(${a.time_str})</span>
+          </div>`).join("");
+
+        if (openVolId) renderModal();
+      } catch (e) {}
+    }
+
+    // Require Admin login every time /admin is opened
+    document.getElementById("adminLoginId").focus();
+  </script>
+  <footer class="official-footer">
+    <strong>సర్వే జనాః సుఖినో భవంతు</strong> &nbsp;•&nbsp; Sahaya — Godavari Pushkaralu 2027 Elderly &amp; Divyangjan Assistance Portal &nbsp;•&nbsp; Rajamahendravaram
+  </footer>
+</body>
+</html>

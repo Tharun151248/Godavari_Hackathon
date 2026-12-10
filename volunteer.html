@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Portal — Sahaya</title>
+  <link rel="stylesheet" href="style.css?v=12" />
+  <script src="backdrop.js?v=12"></script>
+  <script src="api_bridge.js?v=11"></script>
+</head>
+<body>
+  <div class="gov-ribbon">
+    <div class="gov-ribbon-left">
+      <span>✦ శ్రీ గోదావరి మహా పుష్కరాలు 2027</span>
+      <span>•</span>
+      <span>Rajamahendravaram • Ghats 101 – 625</span>
+    </div>
+    <div class="gov-ribbon-right">
+      <span class="live-seva-dot"></span>
+      <span>24×7 Official Pilgrim Seva Portal</span>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge">స</div>
+      <div class="brand-text">
+        <h1>Sahaya — Volunteer Seva Portal</h1>
+        <span class="brand-sub">Godavari Pushkaralu 2027 • Live Duty Dispatch &amp; GPS</span>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="user.html">User</a>
+      <a class="nav-link" href="admin.html">Admin</a>
+      <a class="nav-link active" href="volunteer.html">Volunteer</a>
+    </div>
+  </div>
+
+  <div class="container" style="max-width:720px;">
+    <!-- LOGIN PAGE (ID + PG<GhatNumber> Password — Required Every Visit) -->
+    <div class="card" id="loginCard" style="max-width:440px; margin:28px auto;">
+      <div class="auth-seal">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="3.5"/>
+          <path d="M19 8v6"/><path d="M16 11h6"/>
+        </svg>
+      </div>
+      <h2 style="justify-content:center; font-size:1.18rem; border-bottom:none; padding-bottom:0;">Volunteer Login</h2>
+      <form onsubmit="loginVolunteer(event)" autocomplete="off">
+        <label class="field-label">Volunteer ID (assigned by Admin)</label>
+        <input type="text" id="loginVolId" required placeholder="Enter Volunteer ID" autocomplete="off" />
+
+        <label class="field-label">Password (PG + Ghat Number)</label>
+        <input type="password" id="loginPassword" required placeholder="e.g. PG101" autocomplete="new-password" />
+
+        <div class="err-text" id="loginErr"></div>
+
+        <button type="submit" class="btn btn-green btn-block" style="margin-top:14px; padding:11px;">
+          Login &amp; Share Location
+        </button>
+      </form>
+    </div>
+
+    <!-- ACTIVE VOLUNTEER WORKSPACE -->
+    <div id="workspace" style="display:none;">
+      <div class="card" style="padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong id="activeVolName">-</strong>
+            <div class="muted" id="activeVolMeta">-</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <span class="pill pill-green" id="gpsPill">GPS Ready</span>
+            <button class="btn btn-outline btn-sm" id="btnSimWalk" onclick="toggleSimWalk()">▶ Demo Walk</button>
+            <button class="btn btn-outline btn-sm" style="color:var(--red);" onclick="simulateOffRoute()">Off-Route</button>
+            <button class="btn btn-red btn-sm" onclick="logoutVolunteer()">Logout</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="volOverdueBanner"></div>
+      <div id="volActionNotice"></div>
+      <div id="taskArea"></div>
+
+      <div class="card">
+        <h3>My Assigned &amp; Alert Emails</h3>
+        <div id="volEmailsBox" class="muted">None</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Clear any old cached volunteer session — always require login credentials on page open
+    localStorage.removeItem("sahaya_vol_id");
+    localStorage.removeItem("sahaya_vol_id_v2");
+    let appState = null, loggedVolId = "";
+    let gpsWatchId = null, simWalkTimer = null, simStep = 0;
+
+    function fmtDur(sec) {
+      sec = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(sec/60)).padStart(2,"0")}:${String(sec%60).padStart(2,"0")}`;
+    }
+
+    async function loginVolunteer(ev) {
+      ev.preventDefault();
+      const errEl = document.getElementById("loginErr");
+      errEl.classList.remove("show");
+      const vid = document.getElementById("loginVolId").value.trim().toUpperCase();
+      const pwd = document.getElementById("loginPassword").value.trim().toUpperCase();
+
+      const res = await fetch("/api/volunteer/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ volunteer_id: vid, password: pwd }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        errEl.textContent = data.error || "Invalid Volunteer ID or Password.";
+        errEl.classList.add("show");
+        return;
+      }
+      loggedVolId = data.volunteer.id;
+      document.getElementById("loginVolId").value = "";
+      document.getElementById("loginPassword").value = "";
+      startGps();
+      refreshState();
+    }
+
+    function logoutVolunteer() {
+      loggedVolId = "";
+      localStorage.removeItem("sahaya_vol_id");
+      localStorage.removeItem("sahaya_vol_id_v2");
+      if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+      if (simWalkTimer) { clearInterval(simWalkTimer); simWalkTimer = null; }
+      const simBtn = document.getElementById("btnSimWalk");
+      if (simBtn) simBtn.textContent = "▶ Demo Walk";
+      document.getElementById("loginVolId").value = "";
+      document.getElementById("loginPassword").value = "";
+      document.getElementById("loginErr").classList.remove("show");
+      document.getElementById("volActionNotice").innerHTML = "";
+      document.getElementById("loginCard").style.display = "block";
+      document.getElementById("workspace").style.display = "none";
+      document.getElementById("loginVolId").focus();
+    }
+
+    async function pushLoc(lat, lng, accuracy, source, landmark = "") {
+      if (!loggedVolId) return;
+      await fetch("/api/volunteer/location", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ volunteer_id: loggedVolId, lat, lng, accuracy, source, landmark }),
+      });
+    }
+
+    function startGps() {
+      if (!navigator.geolocation) {
+        document.getElementById("gpsPill").textContent = "Use Demo Walk";
+        document.getElementById("gpsPill").className = "pill pill-amber";
+        return;
+      }
+      if (gpsWatchId !== null) navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId = navigator.geolocation.watchPosition(
+        pos => {
+          if (simWalkTimer) return;
+          document.getElementById("gpsPill").textContent = "Live GPS";
+          document.getElementById("gpsPill").className = "pill pill-green";
+          pushLoc(pos.coords.latitude, pos.coords.longitude, Math.round(pos.coords.accuracy), "real_gps");
+        },
+        () => {
+          document.getElementById("gpsPill").textContent = "Indoor — Use Demo Walk";
+          document.getElementById("gpsPill").className = "pill pill-amber";
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+    }
+
+    function toggleSimWalk() {
+      const btn = document.getElementById("btnSimWalk");
+      if (simWalkTimer) { clearInterval(simWalkTimer); simWalkTimer = null; btn.textContent = "▶ Demo Walk"; return; }
+      const vol = appState && appState.volunteers.find(v => v.id === loggedVolId);
+      const gnum = vol ? vol.ghat_number : 101;
+      const offset = (gnum - 101) * 0.00012;
+      const baseLat = 16.9950 + offset, baseLng = 81.7720 - (offset * 0.15);
+      const pts = [
+        { dLat: 0.0004, dLng: 0.0005, label: `Ghat ${gnum} — Meeting Pilgrim` },
+        { dLat: 0.0001, dLng: -0.0004, label: `Ghat ${gnum} — Accessible Ramp` },
+        { dLat: -0.0003, dLng: -0.0005, label: `Ghat ${gnum} — Bathing Bay` },
+        { dLat: 0.0003, dLng: 0.0008, label: `Ghat ${gnum} — Exit Point` },
+      ];
+      btn.textContent = "⏹ Stop Walk";
+      const tick = () => {
+        const p = pts[simStep++ % pts.length];
+        document.getElementById("gpsPill").textContent = p.label;
+        document.getElementById("gpsPill").className = "pill pill-blue";
+        pushLoc(baseLat + p.dLat, baseLng + p.dLng, 8, "simulated", p.label);
+      };
+      tick();
+      simWalkTimer = setInterval(tick, 3200);
+    }
+
+    async function simulateOffRoute() {
+      if (simWalkTimer) { clearInterval(simWalkTimer); simWalkTimer = null; document.getElementById("btnSimWalk").textContent = "▶ Demo Walk"; }
+      const vol = appState && appState.volunteers.find(v => v.id === loggedVolId);
+      const gnum = vol ? vol.ghat_number : 101;
+      const offset = (gnum - 101) * 0.00012;
+      const baseLat = 16.9950 + offset, baseLng = 81.7720 - (offset * 0.15);
+      document.getElementById("gpsPill").textContent = "Off-Route (~850m)";
+      document.getElementById("gpsPill").className = "pill pill-red";
+      await pushLoc(baseLat + 0.0062, baseLng + 0.0055, 12, "simulated", "Off-Route (~850m away)");
+      refreshState();
+    }
+
+    let volActionBusy = false;
+
+    function showVolNotice(cls, html) {
+      const el = document.getElementById("volActionNotice");
+      if (!el) return;
+      el.innerHTML = `<div class="banner ${cls}" style="animation:none;"><span>${html}</span><button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('volActionNotice').innerHTML=''">✕</button></div>`;
+    }
+
+    async function acceptRequest(id) {
+      if (volActionBusy) return;
+      volActionBusy = true;
+      const b1 = document.getElementById("btnAcceptReq");
+      if (b1) { b1.disabled = true; b1.textContent = "Accepting…"; }
+      try {
+        const res = await fetch("/api/volunteer/accept", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ volunteer_id: loggedVolId, request_id: id }),
+        });
+        const data = await res.json();
+        if (!res.ok) showVolNotice("banner-warning", data.error || "Could not accept request.");
+        else document.getElementById("volActionNotice").innerHTML = "";
+      } catch (e) {
+        showVolNotice("banner-warning", "Network error while accepting request.");
+      } finally {
+        volActionBusy = false;
+        refreshState();
+      }
+    }
+
+    async function verifyPickupPin(ev, id) {
+      ev.preventDefault();
+      const pinInput = document.getElementById("pickupPinInput");
+      const errEl = document.getElementById("pinVerifyErr");
+      const pin = pinInput ? pinInput.value.trim() : "";
+      const res = await fetch("/api/volunteer/verify-pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ volunteer_id: loggedVolId, request_id: id, pin }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (errEl) { errEl.textContent = data.error || "Invalid PIN"; errEl.classList.add("show"); }
+        return;
+      }
+      refreshState();
+    }
+    async function completeWork(id) {
+      await fetch("/api/volunteer/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ volunteer_id: loggedVolId, request_id: id }) });
+      refreshState();
+    }
+
+    async function refreshState() {
+      try {
+        appState = await (await fetch("/api/state?role=volunteer")).json();
+        const vol = appState.volunteers.find(v => v.id === loggedVolId);
+        if (!vol) {
+          document.getElementById("loginCard").style.display = "block";
+          document.getElementById("workspace").style.display = "none";
+          return;
+        }
+        document.getElementById("loginCard").style.display = "none";
+        document.getElementById("workspace").style.display = "block";
+        document.getElementById("activeVolName").textContent = `${vol.name} (${vol.id})`;
+        document.getElementById("activeVolMeta").textContent = `Ghat ${vol.ghat_number} • ${vol.phone} • Done: ${vol.completed_count}`;
+
+        const req = vol.current_request_id ? appState.requests.find(r => r.id === vol.current_request_id) : null;
+        const exp = appState.settings.expected_time_sec;
+        const acc = appState.settings.accept_timeout_sec;
+
+        let bannersHtml = "";
+        if (vol.status === "overdue" && req) {
+          bannersHtml += `<div class="banner banner-danger">🚨 TIME EXCEEDED (${fmtDur(exp)}) on ${req.id} — Admin alerted. Complete task or contact Control Room.</div>`;
+        }
+        if (vol.unaccepted_alert_active) {
+          bannersHtml += `<div class="banner banner-danger">🚨 UNACCEPTED REQUEST ALERT: ${vol.unaccepted_alert_msg || "You did not accept an incoming request within 1 minute."} The Ghat Admin has been notified!</div>`;
+        }
+        document.getElementById("volOverdueBanner").innerHTML = bannersHtml;
+
+        const area = document.getElementById("taskArea");
+
+        // Avoid wiping PIN input while volunteer is typing
+        const existingPinEl = document.getElementById("pickupPinInput");
+        const preservePin = (vol.status === "awaiting_pickup" && req && existingPinEl && existingPinEl.dataset.reqId === req.id);
+        const typedPin = preservePin ? existingPinEl.value : "";
+
+        // Avoid rebuilding pending card DOM every 2s so Accept clicks register immediately
+        const existingPendingEl = document.getElementById("pendingReqCard");
+        const preservePending = (vol.status === "pending_accept" && req && existingPendingEl && existingPendingEl.dataset.reqId === req.id);
+
+        if (vol.status === "pending_accept" && req) {
+          const left = Math.max(0, Math.ceil(acc - (appState.server_ts - (req.assigned_at || appState.server_ts))));
+          const cdText = left > 0 ? `Accept within ${left}s` : "Admin Alerted!";
+          if (preservePending) {
+            const cd = document.getElementById("pendingCountdown");
+            if (cd) {
+              cd.textContent = cdText;
+              cd.className = left > 0 ? "pill pill-amber" : "pill pill-red";
+            }
+          } else {
+            area.innerHTML = `
+              <div class="card" id="pendingReqCard" data-req-id="${req.id}" style="border:2px solid var(--saffron);">
+                <h2>New Request — ${req.id} <span class="pill ${left > 0 ? 'pill-amber' : 'pill-red'}" id="pendingCountdown">${cdText}</span></h2>
+                <div style="line-height:1.8;">
+                  <div><b>Ghat Number:</b> Ghat ${req.ghat_number}</div>
+                  <div><b>Service:</b> ${req.service_type}</div>
+                  <div><b>Pilgrim:</b> ${req.pilgrim_name} • <a href="tel:${req.pilgrim_phone}">${req.pilgrim_phone}</a></div>
+                </div>
+                <button type="button" class="btn btn-green btn-block" id="btnAcceptReq" style="margin-top:14px; padding:12px;" onclick="acceptRequest('${req.id}')">
+                  ✓ Accept Request
+                </button>
+              </div>`;
+          }
+        } else if (vol.status === "awaiting_pickup" && req) {
+          if (!preservePin) {
+            area.innerHTML = `
+              <div class="card" style="border:2px solid var(--teal);">
+                <h2>Confirm Pilgrim Pickup — ${req.id} <span class="pill pill-blue">Timer Not Started</span></h2>
+                <div class="grid-2" style="gap:10px; background:#f8fafc; padding:12px; border-radius:8px;">
+                  <div>
+                    <div class="muted">Pilgrim</div>
+                    <strong>${req.pilgrim_name}</strong><br/>
+                    <a class="btn btn-saffron btn-sm" style="margin-top:6px;" href="tel:${req.pilgrim_phone}">📞 ${req.pilgrim_phone}</a>
+                  </div>
+                  <div>
+                    <div class="muted">Location &amp; Service</div>
+                    <strong>Ghat ${req.ghat_number}</strong><br/>
+                    <span>${req.service_type}</span>
+                  </div>
+                </div>
+                <form onsubmit="verifyPickupPin(event, '${req.id}')" style="margin-top:14px;">
+                  <label class="field-label">Enter Pilgrim's 4-Digit Pickup PIN to Start Timer</label>
+                  <div style="display:flex; gap:10px; align-items:stretch;">
+                    <input type="text" id="pickupPinInput" data-req-id="${req.id}" class="pin-input" maxlength="4" pattern="[0-9]{4}" required placeholder="0000" value="${typedPin}" />
+                    <button type="submit" class="btn btn-green" style="white-space:nowrap;">Verify &amp; Start</button>
+                  </div>
+                  <div class="err-text" id="pinVerifyErr"></div>
+                </form>
+              </div>`;
+          }
+        } else if ((vol.status === "working" || vol.status === "overdue") && req) {
+          const el = req.pickup_verified_at ? Math.max(0, appState.server_ts - req.pickup_verified_at) : 0;
+          const pct = Math.min(100, Math.round((el / exp) * 100));
+          const over = el >= exp;
+          area.innerHTML = `
+            <div class="card" style="border:2px solid ${over ? 'var(--red)' : 'var(--blue)'};">
+              <h2>Active Duty — ${req.id} <span class="pill ${over ? 'pill-red' : 'pill-green'}">${over ? 'Overdue' : 'PIN Verified'}</span></h2>
+              <div class="grid-2" style="gap:10px; background:#f8fafc; padding:12px; border-radius:8px;">
+                <div>
+                  <div class="muted">Pilgrim</div>
+                  <strong>${req.pilgrim_name}</strong><br/>
+                  <a class="btn btn-saffron btn-sm" style="margin-top:6px;" href="tel:${req.pilgrim_phone}">📞 ${req.pilgrim_phone}</a>
+                </div>
+                <div>
+                  <div class="muted">Ghat &amp; Service</div>
+                  <strong>Ghat ${req.ghat_number}</strong><br/>
+                  <span>${req.service_type}</span>
+                </div>
+              </div>
+              <div style="margin-top:14px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.86rem; font-weight:700;">
+                  <span>Elapsed (since Pickup): ${fmtDur(el)}</span>
+                  <span style="color:${over ? 'var(--red)' : 'var(--muted)'}">Limit: ${fmtDur(exp)}</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill ${over ? 'over' : (pct > 75 ? 'warn' : '')}" style="width:${pct}%"></div></div>
+              </div>
+              <button class="btn btn-green btn-block" style="margin-top:16px; padding:12px;" onclick="completeWork('${req.id}')">
+                ✅ Work Completed
+              </button>
+            </div>`;
+        } else {
+          const avail = appState.volunteers.filter(v => v.ghat_number === vol.ghat_number && v.status === "available").sort((a,b) => a.queue_order - b.queue_order);
+          const rank = avail.findIndex(v => v.id === vol.id) + 1;
+          area.innerHTML = `
+            <div class="card" style="text-align:center; padding:26px;">
+              <span class="pill pill-green">Available</span>
+              <h2 style="justify-content:center; margin-top:10px;">Ghat ${vol.ghat_number} • Queue #${rank}</h2>
+              <div class="muted">${rank === 1 ? "Next up for incoming requests" : "Waiting in live queue"}</div>
+            </div>`;
+        }
+
+        const myMails = appState.emails.filter(e => e.role === "Volunteer" && e.to === vol.email).slice(0, 5);
+        document.getElementById("volEmailsBox").innerHTML = !myMails.length
+          ? `<span class="muted">None</span>`
+          : myMails.map(e => `
+              <div style="border:1px solid var(--border); border-radius:8px; padding:8px; margin-bottom:6px; font-size:0.82rem;">
+                <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                  <b>${e.subject}</b>
+                  <span class="pill ${e.delivery_status.startsWith('Sent')?'pill-green':'pill-gray'}">${e.delivery_status}</span>
+                </div>
+                <div class="muted" style="margin-top:3px; white-space:pre-wrap;">${e.body}</div>
+              </div>`).join("");
+      } catch (e) {}
+    }
+
+    setInterval(() => { if (loggedVolId) refreshState(); }, 2000);
+  </script>
+  <footer class="official-footer">
+    <strong>సర్వే జనాః సుఖినో భవంతు</strong> &nbsp;•&nbsp; Sahaya — Godavari Pushkaralu 2027 Elderly &amp; Divyangjan Assistance Portal &nbsp;•&nbsp; Rajamahendravaram
+  </footer>
+</body>
+</html>

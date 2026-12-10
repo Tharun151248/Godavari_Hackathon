@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pilgrim Assistance — Sahaya</title>
+  <link rel="stylesheet" href="style.css?v=12" />
+  <script src="backdrop.js?v=12"></script>
+  <script src="api_bridge.js?v=11"></script>
+</head>
+<body>
+  <div class="gov-ribbon">
+    <div class="gov-ribbon-left">
+      <span>✦ శ్రీ గోదావరి మహా పుష్కరాలు 2027</span>
+      <span>•</span>
+      <span>Rajamahendravaram • Ghats 101 – 625</span>
+    </div>
+    <div class="gov-ribbon-right">
+      <span class="live-seva-dot"></span>
+      <span>24×7 Official Pilgrim Seva Portal</span>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-badge">స</div>
+      <div class="brand-text">
+        <h1>Sahaya — Pilgrim Assistance</h1>
+        <span class="brand-sub">Godavari Pushkaralu 2027 • Elderly &amp; Divyangjan Seva</span>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link active" href="user.html">User</a>
+      <a class="nav-link" href="admin.html">Admin</a>
+      <a class="nav-link" href="volunteer.html">Volunteer</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" id="tabQrBtn" onclick="switchMode('qr')">Book Assistance</button>
+      <button class="tab-btn" id="tabIvrBtn" onclick="switchMode('ivr')">IVR Helpline Call</button>
+    </div>
+
+    <div class="grid-2" style="align-items:start;">
+      <div>
+        <!-- ONLINE BOOKING -->
+        <div class="card" id="qrPanel">
+          <h2>Select Service</h2>
+          <div id="onlineBusyAlert"></div>
+          <div class="service-grid">
+            <div class="service-opt selected" data-service="Wheelchair" onclick="selectService(this)">
+              <div class="svc-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="4.5" r="2"/>
+                  <path d="M11 8.5v5h5l2 5"/>
+                  <path d="M9.5 11.5a5 5 0 1 0 5.5 7"/>
+                </svg>
+              </div>
+              <div class="svc-title">Wheelchair</div>
+            </div>
+            <div class="service-opt" data-service="Assistance" onclick="selectService(this)">
+              <div class="svc-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="3"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a3 3 0 0 1 0 5.75"/>
+                </svg>
+              </div>
+              <div class="svc-title">Assistance</div>
+            </div>
+            <div class="service-opt" data-service="Wheelchair + Bathing" onclick="selectService(this)">
+              <div class="svc-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 16c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/>
+                  <path d="M2 20c2 0 2-2 4-2s2 2 4 2 2-2 4-2 2 2 4 2 2-2 4-2"/>
+                  <circle cx="12" cy="6" r="2.2"/>
+                  <path d="M8.5 12c1-1.8 2.2-2.5 3.5-2.5s2.5.7 3.5 2.5"/>
+                </svg>
+              </div>
+              <div class="svc-title">Wheelchair + Bathing</div>
+            </div>
+          </div>
+
+          <form onsubmit="submitOnlineBooking(event)" style="margin-top:12px;" novalidate>
+            <label class="field-label">Ghat Number (101 – 625) *</label>
+            <input type="number" id="qrGhatNum" placeholder="Enter Ghat number (e.g. 101)" oninput="validateGhatField()" />
+            <div class="err-text" id="ghatErr"></div>
+
+            <div class="grid-2" style="gap:10px;">
+              <div>
+                <label class="field-label">Pilgrim Name *</label>
+                <input type="text" id="qrName" required placeholder="Full name" />
+              </div>
+              <div>
+                <label class="field-label">Phone Number *</label>
+                <input type="tel" id="qrPhone" required placeholder="10-digit mobile" />
+              </div>
+            </div>
+
+            <label class="field-label">Email (for assignment updates)</label>
+            <input type="email" id="qrEmail" placeholder="email@example.com" />
+
+            <div class="err-text" id="formErr"></div>
+
+            <button type="submit" id="btnSubmitBooking" class="btn btn-saffron btn-block" style="margin-top:14px; padding:11px;">
+              Request Volunteer
+            </button>
+          </form>
+        </div>
+
+        <!-- ULTRA-REALISTIC SMARTPHONE IVR INTERFACE -->
+        <div id="ivrPanel" style="display:none;">
+          <div class="smartphone-stage">
+            <div class="phone-device">
+              <div class="phone-bezel">
+                <div class="phone-display">
+                  <div>
+                    <!-- Realistic Status Bar + Dynamic Island -->
+                    <div class="phone-statusbar">
+                      <span id="phoneClock">09:41</span>
+                      <div class="dynamic-island">
+                        <span class="ear-speaker"></span>
+                        <span class="island-cam"></span>
+                      </div>
+                      <div class="status-icons">
+                        <!-- Cellular 4-bar SVG -->
+                        <svg width="14" height="10" viewBox="0 0 16 12" fill="currentColor">
+                          <rect x="0" y="8" width="2.8" height="4" rx="0.8"/>
+                          <rect x="4.2" y="5.5" width="2.8" height="6.5" rx="0.8"/>
+                          <rect x="8.4" y="3" width="2.8" height="9" rx="0.8"/>
+                          <rect x="12.6" y="0.5" width="2.8" height="11.5" rx="0.8"/>
+                        </svg>
+                        <span style="font-size:0.65rem;">5G</span>
+                        <!-- Battery SVG -->
+                        <svg width="22" height="11" viewBox="0 0 25 12" fill="none">
+                          <rect x="0.7" y="1" width="20.6" height="10" rx="2.6" stroke="currentColor" stroke-width="1.3" opacity="0.85"/>
+                          <rect x="2.5" y="2.7" width="14.5" height="6.6" rx="1.2" fill="#4ade80"/>
+                          <path d="M23 4.2V7.8C23.8 7.5 24.2 6.8 24.2 6C24.2 5.2 23.8 4.5 23 4.2Z" fill="currentColor" opacity="0.7"/>
+                        </svg>
+                      </div>
+                    </div>
+
+                    <!-- Caller Identity -->
+                    <div class="caller-header">
+                      <div class="caller-avatar" id="callerAvatar">స</div>
+                      <div class="caller-name">Sahaya Pushkaralu IVR</div>
+                      <div class="caller-num" id="ivrDisplayNum">1800-2027-555</div>
+                      <div class="call-state-pill" id="ivrStatusRow">
+                        <span class="call-dot"></span>
+                        <span id="ivrCallStatus">Toll-Free Helpline</span>
+                        <span class="voice-wave" id="voiceWave"><span></span><span></span><span></span><span></span></span>
+                      </div>
+                    </div>
+
+                    <!-- Step Progress Pills -->
+                    <div class="ivr-steps">
+                      <span class="ivr-step-dot" id="stepLang">1. Lang</span>
+                      <span class="ivr-step-dot" id="stepSvc">2. Service</span>
+                      <span class="ivr-step-dot" id="stepGhat">3. Ghat</span>
+                      <span class="ivr-step-dot" id="stepPhone">4. Phone</span>
+                    </div>
+
+                    <!-- Live IVR Voice Prompt -->
+                    <div class="ivr-voice-card" id="ivrCaption">
+                      Tap the green call button to dial the <b>Sahaya 24×7 Pilgrim Helpline</b>.
+                    </div>
+
+                    <!-- Entered Digits Strip -->
+                    <div class="digit-strip">
+                      <span class="digit-strip-val" id="ivrBuffer"></span>
+                      <button type="button" class="digit-clear-btn" id="btnBackspace" onclick="backspaceIvr()" title="Backspace">⌫</button>
+                    </div>
+                  </div>
+
+                  <!-- Frosted Glass Circular Dialpad + In-Call Controls -->
+                  <div>
+                    <div class="ios-keypad">
+                      <button type="button" class="ios-key" onclick="pressIvrKey('1')"><strong>1</strong><span>&nbsp;</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('2')"><strong>2</strong><span>ABC</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('3')"><strong>3</strong><span>DEF</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('4')"><strong>4</strong><span>GHI</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('5')"><strong>5</strong><span>JKL</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('6')"><strong>6</strong><span>MNO</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('7')"><strong>7</strong><span>PQRS</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('8')"><strong>8</strong><span>TUV</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('9')"><strong>9</strong><span>WXYZ</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('*')"><strong>*</strong><span>CLEAR</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('0')"><strong>0</strong><span>+</span></button>
+                      <button type="button" class="ios-key" onclick="pressIvrKey('#')"><strong>#</strong><span>ENTER</span></button>
+                    </div>
+
+                    <div class="call-actions">
+                      <div class="call-ctrl-col">
+                        <button type="button" class="call-sub-btn active" id="btnSpeaker" onclick="toggleSpeaker()" title="Toggle Speaker">
+                          <svg id="iconSpeakerOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                          </svg>
+                          <svg id="iconSpeakerOff" style="display:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                            <line x1="23" y1="9" x2="17" y2="15"/>
+                            <line x1="17" y1="9" x2="23" y2="15"/>
+                          </svg>
+                        </button>
+                        <div class="call-sub-label">Speaker</div>
+                      </div>
+
+                      <div class="call-ctrl-col">
+                        <button type="button" class="call-main-btn dial" id="btnCallToggle" onclick="toggleIvrCall()" title="Call / End Call">
+                          <svg id="iconPhoneCall" width="27" height="27" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>
+                          </svg>
+                        </button>
+                        <div class="call-sub-label" id="callBtnLabel">Call</div>
+                      </div>
+
+                      <div class="call-ctrl-col">
+                        <button type="button" class="call-sub-btn" id="btnRepeat" onclick="repeatIvrPrompt()" title="Repeat Voice Prompt">
+                          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="1 4 1 10 7 10"/>
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                          </svg>
+                        </button>
+                        <div class="call-sub-label">Repeat</div>
+                      </div>
+                    </div>
+
+                    <div class="home-indicator"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE STATUS + 4-DIGIT PIN -->
+      <div>
+        <div class="card">
+          <h2>Booking Status &amp; Pickup PIN</h2>
+          <div id="liveBookingBox" class="muted">No active booking yet.</div>
+        </div>
+
+        <div class="card">
+          <h2>Confirmation Emails</h2>
+          <div id="userEmailsBox" class="muted">No emails sent yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let appState = null;
+    let selectedService = "Wheelchair";
+    let myRequestIds = JSON.parse(localStorage.getItem("sahaya_my_reqs_v2") || "[]");
+    let trackedOnlineReqId = "";
+    let onlineBusyMessage = "";
+    let isSubmittingBooking = false;
+
+    // IVR State Machine: idle -> lang -> service -> ghat -> phone -> done
+    let ivrActive = false, ivrStep = "idle", ivrLang = "en";
+    let ivrService = null, ivrGhat = null, ivrDigits = "";
+    let ivrTimer = null, ivrSeconds = 0, audioCtx = null, speakerOn = true;
+
+    const paramGhat = new URLSearchParams(window.location.search).get("ghat");
+    if (paramGhat) document.getElementById("qrGhatNum").value = paramGhat;
+
+    function updatePhoneClock() {
+      const now = new Date();
+      document.getElementById("phoneClock").textContent =
+        now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+    updatePhoneClock();
+    setInterval(updatePhoneClock, 15000);
+
+    function switchMode(mode) {
+      document.getElementById("qrPanel").style.display = mode === "qr" ? "block" : "none";
+      document.getElementById("ivrPanel").style.display = mode === "ivr" ? "block" : "none";
+      document.getElementById("tabQrBtn").classList.toggle("active", mode === "qr");
+      document.getElementById("tabIvrBtn").classList.toggle("active", mode === "ivr");
+    }
+
+    function selectService(el) {
+      document.querySelectorAll(".service-opt").forEach(c => c.classList.remove("selected"));
+      el.classList.add("selected");
+      selectedService = el.dataset.service;
+    }
+
+    function validateGhatField() {
+      const raw = document.getElementById("qrGhatNum").value.trim();
+      const errEl = document.getElementById("ghatErr");
+      if (!raw) { errEl.classList.remove("show"); return null; }
+      const n = Number(raw);
+      if (!Number.isInteger(n) || n < 101 || n > 625) {
+        errEl.textContent = "Error: Enter a valid Ghat number between 101 and 625.";
+        errEl.classList.add("show");
+        return null;
+      }
+      errEl.classList.remove("show");
+      return n;
+    }
+
+    async function submitOnlineBooking(ev) {
+      ev.preventDefault();
+      if (isSubmittingBooking) return;
+
+      const formErr = document.getElementById("formErr");
+      formErr.classList.remove("show");
+
+      const gnum = validateGhatField();
+      if (gnum === null) {
+        const errEl = document.getElementById("ghatErr");
+        errEl.textContent = "Error: Enter a valid Ghat number between 101 and 625.";
+        errEl.classList.add("show");
+        return;
+      }
+      const name = document.getElementById("qrName").value.trim();
+      const phone = document.getElementById("qrPhone").value.trim();
+      const email = document.getElementById("qrEmail").value.trim();
+      if (!name || !phone) {
+        formErr.textContent = "Please enter Pilgrim Name and Phone Number.";
+        formErr.classList.add("show");
+        return;
+      }
+
+      isSubmittingBooking = true;
+      const btn = document.getElementById("btnSubmitBooking");
+      if (btn) { btn.disabled = true; btn.textContent = "Checking Availability…"; }
+
+      try {
+        const data = await sendBooking({
+          ghat_number: gnum,
+          pilgrim_name: name,
+          pilgrim_phone: phone,
+          pilgrim_email: email,
+          service_type: selectedService,
+          channel: "Online Booking",
+        });
+        if (!data) return;
+
+        if (data.all_busy) {
+          trackedOnlineReqId = "";
+          onlineBusyMessage = data.message || `All volunteers at Ghat ${gnum} are busy right now. Please try again after sometime.`;
+          renderOnlineAlert();
+        } else if (data.request) {
+          onlineBusyMessage = "";
+          trackedOnlineReqId = data.request.id;
+          document.getElementById("qrName").value = "";
+          document.getElementById("qrPhone").value = "";
+          renderOnlineAlert();
+        }
+      } finally {
+        isSubmittingBooking = false;
+        if (btn) { btn.disabled = false; btn.textContent = "Request Volunteer"; }
+      }
+    }
+
+    async function sendBooking(payload) {
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const formErr = document.getElementById("formErr");
+        formErr.textContent = data.error || "Booking failed";
+        formErr.classList.add("show");
+        return null;
+      }
+      if (data.request) {
+        myRequestIds.unshift(data.request.id);
+        myRequestIds = [...new Set(myRequestIds)].slice(0, 6);
+        localStorage.setItem("sahaya_my_reqs_v2", JSON.stringify(myRequestIds));
+      }
+      await refreshState();
+      return data;
+    }
+
+    // --- Realistic Audio DTMF, Indian Dual-Ringback Tone & Multilingual Speech IVR ---
+    const DTMF = {
+      "1":[697,1209],"2":[697,1336],"3":[697,1477],
+      "4":[770,1209],"5":[770,1336],"6":[770,1477],
+      "7":[852,1209],"8":[852,1336],"9":[852,1477],
+      "*":[941,1209],"0":[941,1336],"#":[941,1477],
+    };
+
+    function playTone(f1, f2, ms = 120) {
+      if (!speakerOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o1.frequency.value = f1; o2.frequency.value = f2; g.gain.value = 0.065;
+        o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+        o1.start(); o2.start();
+        setTimeout(() => { o1.stop(); o2.stop(); }, ms);
+      } catch (e) {}
+    }
+
+    function playRingback() {
+      playTone(400, 450, 260);
+      setTimeout(() => { if (ivrActive && ivrStep === "lang" && ivrSeconds === 0) playTone(400, 450, 260); }, 360);
+    }
+
+    function speakText(text, forceLang) {
+      const wave = document.getElementById("voiceWave");
+      if (!speakerOn || !("speechSynthesis" in window)) { wave.classList.remove("speaking"); return; }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        const target = forceLang || ivrLang;
+        const langCode = target === "te" ? "te-IN" : (target === "hi" ? "hi-IN" : "en-IN");
+        u.lang = langCode;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const match = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(langCode.toLowerCase()))
+          || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en-in"))
+          || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("en"));
+        if (match) u.voice = match;
+        u.rate = 0.96;
+        u.onstart = () => wave.classList.add("speaking");
+        u.onend = () => wave.classList.remove("speaking");
+        u.onerror = () => wave.classList.remove("speaking");
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function toggleSpeaker() {
+      speakerOn = !speakerOn;
+      document.getElementById("btnSpeaker").classList.toggle("active", speakerOn);
+      document.getElementById("iconSpeakerOn").style.display = speakerOn ? "block" : "none";
+      document.getElementById("iconSpeakerOff").style.display = speakerOn ? "none" : "block";
+      if (!speakerOn) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+        document.getElementById("voiceWave").classList.remove("speaking");
+      }
+    }
+
+    function syncStepIndicators() {
+      const order = ["lang", "service", "ghat", "phone"];
+      const ids = ["stepLang", "stepSvc", "stepGhat", "stepPhone"];
+      const curIdx = order.indexOf(ivrStep);
+      ids.forEach((id, i) => {
+        const el = document.getElementById(id);
+        el.classList.remove("active", "done");
+        if (ivrStep === "done") el.classList.add("done");
+        else if (curIdx === i) el.classList.add("active");
+        else if (curIdx > i) el.classList.add("done");
+      });
+    }
+
+    function syncBufferUI() {
+      document.getElementById("ivrBuffer").textContent = ivrDigits;
+      document.getElementById("btnBackspace").classList.toggle("show", ivrActive && ivrDigits.length > 0 && (ivrStep === "ghat" || ivrStep === "phone"));
+    }
+
+    function setIvrUI(html, speech, toneClass = "", forceLang = null) {
+      const cap = document.getElementById("ivrCaption");
+      cap.className = "ivr-voice-card" + (toneClass ? " " + toneClass : "");
+      cap.innerHTML = html;
+      syncStepIndicators();
+      syncBufferUI();
+      if (speech) speakText(speech, forceLang);
+    }
+
+    function toggleIvrCall() {
+      if (ivrActive) endIvrCall();
+      else startIvrCall();
+    }
+
+    function startIvrCall() {
+      ivrActive = true; ivrStep = "lang"; ivrLang = "en";
+      ivrService = null; ivrGhat = null; ivrDigits = ""; ivrSeconds = 0;
+
+      const btn = document.getElementById("btnCallToggle");
+      btn.className = "call-main-btn hangup";
+      document.getElementById("iconPhoneCall").style.transform = "rotate(135deg)";
+      document.getElementById("callBtnLabel").textContent = "End";
+
+      const row = document.getElementById("ivrStatusRow");
+      row.className = "call-state-pill";
+      document.getElementById("ivrCallStatus").textContent = "Calling…";
+      document.getElementById("callerAvatar").classList.add("ringing");
+      playRingback();
+
+      setTimeout(() => {
+        if (!ivrActive) return;
+        document.getElementById("callerAvatar").classList.remove("ringing");
+        row.className = "call-state-pill live";
+        document.getElementById("ivrCallStatus").textContent = "00:00";
+        ivrTimer = setInterval(() => {
+          ivrSeconds++;
+          document.getElementById("ivrCallStatus").textContent =
+            `${String(Math.floor(ivrSeconds/60)).padStart(2,"0")}:${String(ivrSeconds%60).padStart(2,"0")}`;
+        }, 1000);
+        promptCurrentStep();
+      }, 820);
+    }
+
+    function endIvrCall() {
+      ivrActive = false; ivrStep = "idle"; ivrDigits = ""; clearInterval(ivrTimer);
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      document.getElementById("voiceWave").classList.remove("speaking");
+      document.getElementById("callerAvatar").classList.remove("ringing");
+
+      const btn = document.getElementById("btnCallToggle");
+      btn.className = "call-main-btn dial";
+      document.getElementById("iconPhoneCall").style.transform = "rotate(0deg)";
+      document.getElementById("callBtnLabel").textContent = "Call";
+
+      document.getElementById("ivrStatusRow").className = "call-state-pill";
+      document.getElementById("ivrCallStatus").textContent = "Call Ended";
+      setIvrUI("Tap the green call button to dial the <b>Sahaya 24×7 Pilgrim Helpline</b>.", null);
+    }
+
+    function repeatIvrPrompt() {
+      if (ivrActive && ivrStep !== "done") promptCurrentStep();
+    }
+
+    function promptCurrentStep() {
+      if (ivrStep === "lang") {
+        setIvrUI(
+          `<b>Select Language / భాషను ఎంచుకోండి</b><br/>
+           <b>1</b> English &nbsp;•&nbsp; <b>2</b> తెలుగు &nbsp;•&nbsp; <b>3</b> हिंदी`,
+          "Welcome to Godavari Pushkaralu Sahaya Helpline. For English press 1. Telugu kosam 2 nokkandi. Hindi ke liye 3 dabaye.",
+          "", "en"
+        );
+        return;
+      }
+
+      if (ivrStep === "service") {
+        if (ivrLang === "te") {
+          setIvrUI(
+            `<b>సేవను ఎంచుకోండి:</b><br/><b>1</b> వీల్‌చైర్ &nbsp;•&nbsp; <b>2</b> సహాయం &nbsp;•&nbsp; <b>3</b> వీల్‌చైర్ + స్నానం`,
+            "Wheelchair kosam 1, Sahayam kosam 2, Wheelchair mariyu snanam kosam 3 nokkandi."
+          );
+        } else if (ivrLang === "hi") {
+          setIvrUI(
+            `<b>सेवा चुनें:</b><br/><b>1</b> व्हीलचेयर &nbsp;•&nbsp; <b>2</b> सहायता &nbsp;•&nbsp; <b>3</b> व्हीलचेयर + स्नान`,
+            "Wheelchair ke liye 1, Sahayata ke liye 2, aur Wheelchair aur snan ke liye 3 dabaye."
+          );
+        } else {
+          setIvrUI(
+            `<b>Choose Service:</b><br/><b>1</b> Wheelchair &nbsp;•&nbsp; <b>2</b> Assistance &nbsp;•&nbsp; <b>3</b> Wheelchair + Bathing`,
+            "Press 1 for Wheelchair, 2 for Assistance, or 3 for Wheelchair and Bathing."
+          );
+        }
+        return;
+      }
+
+      if (ivrStep === "ghat") {
+        if (ivrLang === "te") {
+          setIvrUI(
+            `<b>${ivrService}</b><br/>మీ <b>ఘాట్ నంబర్ (101–625)</b> ఎంటర్ చేసి <b>#</b> నొక్కండి.`,
+            "Meeru unna Ghat number 101 nundi 625 madhya nokki hash nokkandi."
+          );
+        } else if (ivrLang === "hi") {
+          setIvrUI(
+            `<b>${ivrService}</b><br/>अपना <b>घाट नंबर (101–625)</b> दर्ज करें और <b>#</b> दबाएं।`,
+            "Kripya apna Ghat number 101 se 625 ke beech darj karein aur hash dabaye."
+          );
+        } else {
+          setIvrUI(
+            `<b>${ivrService}</b><br/>Enter <b>Ghat Number (101–625)</b> then press <b>#</b>.`,
+            "Please enter your Ghat number between 101 and 625, then press hash."
+          );
+        }
+        return;
+      }
+
+      if (ivrStep === "phone") {
+        if (ivrLang === "te") {
+          setIvrUI(
+            `<b>Ghat ${ivrGhat} ✓</b><br/>మీ <b>10 అంకెల ఫోన్ నంబర్</b> ఎంటర్ చేసి <b>#</b> నొక్కండి.`,
+            "Mee padi ankela mobile number nokki hash nokkandi."
+          );
+        } else if (ivrLang === "hi") {
+          setIvrUI(
+            `<b>Ghat ${ivrGhat} ✓</b><br/>अपना <b>10 अंकों का मोबाइल नंबर</b> दर्ज कर <b>#</b> दबाएं।`,
+            "Ab apna das ankon ka mobile number darj karein aur hash dabaye."
+          );
+        } else {
+          setIvrUI(
+            `<b>Ghat ${ivrGhat} ✓</b><br/>Enter your <b>10-digit mobile number</b> then press <b>#</b>.`,
+            "Now enter your 10 digit mobile number, then press hash to confirm."
+          );
+        }
+      }
+    }
+
+    function backspaceIvr() {
+      if (!ivrActive || (ivrStep !== "ghat" && ivrStep !== "phone")) return;
+      ivrDigits = ivrDigits.slice(0, -1);
+      syncBufferUI();
+    }
+
+    async function pressIvrKey(key) {
+      if (DTMF[key]) playTone(DTMF[key][0], DTMF[key][1]);
+      if (!ivrActive || ivrStep === "done") return;
+
+      // Step 1: Language Selection
+      if (ivrStep === "lang") {
+        const langMap = { "1": "en", "2": "te", "3": "hi" };
+        if (!langMap[key]) {
+          setIvrUI("Press <b>1</b> English, <b>2</b> తెలుగు, or <b>3</b> हिंदी.",
+            "Invalid key. Press 1 for English, 2 for Telugu, or 3 for Hindi.", "err", "en");
+          return;
+        }
+        ivrLang = langMap[key];
+        ivrStep = "service";
+        promptCurrentStep();
+        return;
+      }
+
+      // Step 2: Service Selection (3 Services)
+      if (ivrStep === "service") {
+        const map = {"1":"Wheelchair","2":"Assistance","3":"Wheelchair + Bathing"};
+        if (!map[key]) {
+          const msg = ivrLang === "te" ? "దయచేసి 1, 2 లేదా 3 నొక్కండి." : (ivrLang === "hi" ? "कृपया 1, 2 या 3 दबाएं।" : "Invalid key. Press 1, 2, or 3.");
+          setIvrUI(msg, msg, "err");
+          return;
+        }
+        ivrService = map[key];
+        ivrStep = "ghat";
+        ivrDigits = "";
+        promptCurrentStep();
+        return;
+      }
+
+      // Step 3: Ghat Number (101-625)
+      if (ivrStep === "ghat") {
+        if (key === "*") { backspaceIvr(); return; }
+        if (key === "#") {
+          const n = parseInt(ivrDigits, 10);
+          if (isNaN(n) || n < 101 || n > 625) {
+            ivrDigits = "";
+            const errHtml = ivrLang === "te"
+              ? "తప్పు ఘాట్ నంబర్. <b>101 – 625</b> మధ్య ఎంటర్ చేసి <b>#</b> నొక్కండి."
+              : (ivrLang === "hi"
+                ? "अमान्य घाट नंबर। <b>101 – 625</b> के बीच दर्ज कर <b>#</b> दबाएं।"
+                : "Invalid Ghat. Enter <b>101 to 625</b> and press <b>#</b>.");
+            const errSp = ivrLang === "te"
+              ? "Thappu Ghat number. 101 nundi 625 madhya nokki hash nokkandi."
+              : (ivrLang === "hi"
+                ? "Amanya Ghat number. 101 se 625 ke beech darj karein aur hash dabaye."
+                : "Invalid Ghat number. Enter a number between 101 and 625 and press hash.");
+            setIvrUI(errHtml, errSp, "err");
+            return;
+          }
+          ivrGhat = n;
+          ivrStep = "phone";
+          ivrDigits = "";
+          promptCurrentStep();
+          return;
+        }
+        if (ivrDigits.length < 4) { ivrDigits += key; syncBufferUI(); }
+        return;
+      }
+
+      // Step 4: 10-Digit Mobile Number -> Check volunteer availability & dispatch
+      if (ivrStep === "phone") {
+        if (key === "*") { backspaceIvr(); return; }
+        if (key === "#") {
+          if (ivrDigits.length < 10) {
+            const errHtml = ivrLang === "te"
+              ? "దయచేసి మొత్తం <b>10 అంకెలు</b> ఎంటర్ చేసి <b>#</b> నొక్కండి."
+              : (ivrLang === "hi"
+                ? "कृपया पूरा <b>10 अंकों</b> का नंबर दर्ज कर <b>#</b> दबाएं।"
+                : "Enter all <b>10 digits</b>, then press <b>#</b>.");
+            setIvrUI(errHtml, "Please enter a valid 10 digit mobile number and press hash.", "err");
+            return;
+          }
+          const phoneNum = ivrDigits;
+          ivrStep = "done";
+          const data = await sendBooking({
+            ghat_number: ivrGhat,
+            pilgrim_name: `IVR Pilgrim (${phoneNum.slice(-4)})`,
+            pilgrim_phone: phoneNum,
+            pilgrim_email: "",
+            service_type: ivrService,
+            channel: "IVR Call",
+          });
+
+          if (!data) { ivrStep = "phone"; return; }
+
+          // ALL VOLUNTEERS BUSY -> Tell caller to wait 5 minutes and try again!
+          if (data.all_busy) {
+            document.getElementById("ivrStatusRow").className = "call-state-pill busy";
+            const busyHtml = ivrLang === "te"
+              ? `<b>ఘాట్ ${ivrGhat} వాలంటీర్లు అందరూ బిజీగా ఉన్నారు.</b><br/>దయచేసి <b>కొంత సమయం తర్వాత మళ్ళీ ప్రయత్నించండి</b>.`
+              : (ivrLang === "hi"
+                ? `<b>घाट ${ivrGhat} पर सभी स्वयंसेवक व्यस्त हैं।</b><br/>कृपया <b>कुछ समय बाद पुनः प्रयास करें</b>।`
+                : `<b>All volunteers at Ghat ${ivrGhat} are busy.</b><br/>Please <b>try again after sometime</b>.`);
+            const busySpeech = ivrLang === "te"
+              ? `Ghat ${ivrGhat} lo unna volunteers andaru busy ga unnaru. Dayachesi kontha samayam taruvata malli prayatninchandi.`
+              : (ivrLang === "hi"
+                ? `Ghat ${ivrGhat} par sabhi volunteers abhi vyast hain. Kripya kuch samay baad dobara prayas karein.`
+                : `All volunteers at Ghat ${ivrGhat} are currently busy. Please try again after sometime.`);
+            setIvrUI(busyHtml, busySpeech, "warn");
+            return;
+          }
+
+          // Volunteer available -> Speak 4-digit Pickup PIN & confirm volunteer emailed
+          const req = data.request;
+          const spokenPin = req.pickup_pin.split("").join(" ");
+          const okHtml = ivrLang === "te"
+            ? `<b>${req.id} • ఘాట్ ${ivrGhat} ✓</b><br/>పికప్ PIN: <b style="color:#fbbf24; font-size:1.08rem; letter-spacing:3px;">${req.pickup_pin}</b><br/>వాలంటీర్ ${req.assigned_volunteer_name} కు వివరాలు పంపబడ్డాయి.`
+            : (ivrLang === "hi"
+              ? `<b>${req.id} • घाट ${ivrGhat} ✓</b><br/>पिकअप PIN: <b style="color:#fbbf24; font-size:1.08rem; letter-spacing:3px;">${req.pickup_pin}</b><br/>स्वयंसेवक ${req.assigned_volunteer_name} को विवरण भेजा गया।`
+              : `<b>${req.id} • Ghat ${ivrGhat} ✓</b><br/>Pickup PIN: <b style="color:#fbbf24; font-size:1.08rem; letter-spacing:3px;">${req.pickup_pin}</b><br/>Details emailed to ${req.assigned_volunteer_name}.`);
+          const okSpeech = ivrLang === "te"
+            ? `Booking confirm ayindi. Volunteer ${req.assigned_volunteer_name} ku vivaralu pampabaddayi. Mee nalugu ankela pickup pin ${spokenPin}.`
+            : (ivrLang === "hi"
+              ? `Booking confirm ho gayi hai. Aapka char ankon ka pickup pin hai ${spokenPin}. Volunteer ko details bhej di gayi hain.`
+              : `Booking confirmed for Ghat ${ivrGhat}. Details have been sent to volunteer ${req.assigned_volunteer_name}. Your 4 digit pickup pin is ${spokenPin}.`);
+          setIvrUI(okHtml, okSpeech, "ok");
+          return;
+        }
+        if (ivrDigits.length < 10) { ivrDigits += key; syncBufferUI(); }
+      }
+    }
+
+    function renderOnlineAlert() {
+      const box = document.getElementById("onlineBusyAlert");
+      if (!box) return;
+
+      if (onlineBusyMessage) {
+        box.innerHTML = `
+          <div class="banner banner-warning" style="margin-bottom:14px;">
+            <div>⏳ <strong>${onlineBusyMessage}</strong></div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="dismissOnlineAlert()">✕</button>
+          </div>`;
+        return;
+      }
+
+      if (trackedOnlineReqId && appState) {
+        const req = appState.requests.find(r => r.id === trackedOnlineReqId);
+        if (req && ["pending_accept", "awaiting_pickup", "in_progress"].includes(req.status)) {
+          box.innerHTML = `
+            <div class="banner banner-success" style="margin-bottom:14px;">
+              <div>
+                ✅ <strong>Request ${req.id} Dispatched!</strong> Assigned to volunteer <b>${req.assigned_volunteer_name}</b> for Ghat ${req.ghat_number}.
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" onclick="dismissOnlineAlert()">✕</button>
+            </div>`;
+          return;
+        }
+      }
+
+      box.innerHTML = "";
+    }
+
+    function dismissOnlineAlert() {
+      onlineBusyMessage = "";
+      trackedOnlineReqId = "";
+      const box = document.getElementById("onlineBusyAlert");
+      if (box) box.innerHTML = "";
+    }
+
+    function statusPill(st) {
+      const m = {
+        pending_accept: ["pill-amber", "Awaiting Volunteer"],
+        awaiting_pickup: ["pill-blue", "Volunteer Coming — Share PIN"],
+        in_progress: ["pill-green", "Pickup Verified • In Progress"],
+        overdue: ["pill-red", "In Progress"],
+        completed: ["pill-blue", "Completed"],
+      };
+      const [cls, txt] = m[st] || ["pill-gray", st];
+      return `<span class="pill ${cls}">${txt}</span>`;
+    }
+
+    async function refreshState() {
+      try {
+        appState = await (await fetch("/api/state?role=user")).json();
+        document.getElementById("ivrDisplayNum").textContent = appState.settings.helpline_number;
+
+        renderOnlineAlert();
+
+        const matched = appState.requests.filter(r => myRequestIds.includes(r.id));
+        const list = matched.length ? matched : appState.requests.slice(0, 3);
+        const box = document.getElementById("liveBookingBox");
+
+        if (!list.length) {
+          box.innerHTML = `<span class="muted">No active booking yet.</span>`;
+        } else {
+          box.innerHTML = list.map(r => {
+            const showPin = ["pending_accept", "awaiting_pickup"].includes(r.status);
+            return `
+              <div style="border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; background:#fff;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <strong>${r.id} • Ghat ${r.ghat_number}</strong>
+                  ${statusPill(r.status)}
+                </div>
+                <div class="muted" style="margin-top:4px;">${r.pilgrim_name} • ${r.service_type} (${r.channel})</div>
+                ${showPin ? `
+                  <div class="pin-box">
+                    <div><div class="muted" style="font-size:0.74rem; font-weight:700;">4-DIGIT PICKUP PIN</div><div style="font-size:0.78rem; color:var(--muted);">Tell this PIN to volunteer on arrival</div></div>
+                    <div class="pin-digits">${r.pickup_pin}</div>
+                  </div>` : ""}
+                ${(r.status === "awaiting_pickup" || r.status === "in_progress" || r.status === "overdue") ? `
+                  <div class="banner banner-success" style="margin:8px 0 0; padding:8px 12px;">
+                    <span>Volunteer: <b>${r.assigned_volunteer_name}</b> • <a href="tel:${r.assigned_volunteer_phone}">${r.assigned_volunteer_phone}</a></span>
+                  </div>` : ""}
+                ${r.status === "pending_accept" ? `<div class="muted" style="margin-top:6px;">Dispatched to <b>${r.assigned_volunteer_name}</b>…</div>` : ""}
+                ${r.status === "completed" ? `<div class="muted" style="margin-top:6px;">Completed by <b>${r.assigned_volunteer_name}</b> • ${r.completed_at_str || ""}</div>` : ""}
+              </div>`;
+          }).join("");
+        }
+
+        const emails = appState.emails.filter(e => e.role === "User").slice(0, 4);
+        document.getElementById("userEmailsBox").innerHTML = !emails.length
+          ? `<span class="muted">No emails sent yet.</span>`
+          : emails.map(e => `
+              <div style="border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                  <strong style="font-size:0.84rem;">${e.subject}</strong>
+                  <span class="pill ${e.delivery_status.startsWith('Sent')?'pill-green':'pill-blue'}">${e.delivery_status}</span>
+                </div>
+                <div class="muted" style="font-size:0.76rem;">To: ${e.to} • ${e.time_str}</div>
+                <pre style="white-space:pre-wrap; font-family:inherit; font-size:0.78rem; margin:6px 0 0; background:#f8fafc; padding:8px; border-radius:6px;">${e.body}</pre>
+              </div>`).join("");
+      } catch (e) {}
+    }
+
+    // Physical keyboard support while IVR call is active
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("ivrPanel").style.display === "none" || !ivrActive) return;
+      if (/^[0-9*#]$/.test(e.key)) { e.preventDefault(); pressIvrKey(e.key); }
+      else if (e.key === "Backspace") { e.preventDefault(); backspaceIvr(); }
+      else if (e.key === "Enter") { e.preventDefault(); pressIvrKey("#"); }
+    });
+
+    if ("speechSynthesis" in window) { window.speechSynthesis.getVoices(); }
+    refreshState();
+    setInterval(refreshState, 2000);
+      </script>
+  <footer class="official-footer">
+    <strong>సర్వే జనాః సుఖినో భవంతు</strong> &nbsp;•&nbsp; Sahaya — Godavari Pushkaralu 2027 Elderly &amp; Divyangjan Assistance Portal &nbsp;•&nbsp; Rajamahendravaram
+  </footer>
+</body>
+</html>
